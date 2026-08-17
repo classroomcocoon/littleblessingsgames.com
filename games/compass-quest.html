@@ -111,6 +111,16 @@
     display:flex; flex-direction:column; align-items:flex-start; gap:8px;
     pointer-events:none;
   }
+  #muteBtn{
+    position:absolute; top:14px; right:16px;
+    width:40px; height:40px; border-radius:50%;
+    background:var(--panel); border:2px solid var(--gold-dark);
+    color:var(--gold); font-size:17px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);
+    z-index:5;
+  }
+  #muteBtn.muted{color:rgba(255,246,234,0.35);}
   #instruction{
     background:var(--panel);
     color:var(--cream);
@@ -190,6 +200,8 @@
       <div id="instruction"><span class="swatch"></span><span id="instrText">Fly NORTH</span></div>
       <div id="counter">Move 1 / 10</div>
     </div>
+
+    <button id="muteBtn" class="hidden" aria-label="Toggle sound">&#128266;</button>
 
     <div id="compass" class="hidden">
       <div class="face">
@@ -286,6 +298,62 @@
     blue:  {fill:'#6fb3e0', dark:'#3f8fc4', light:'#e3f3ff'},
     white: {fill:'#ffffff', dark:'#d9e2ea', light:'#ffffff'}
   };
+
+  // ---- sound engine (synthesized, no audio files needed) ----
+  let audioCtx = null;
+  let soundOn = true;
+  function ensureAudio(){
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch(e){ audioCtx = null; }
+    }
+    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(freq, start, dur, type='sine', peak=0.18){
+    if(!soundOn || !audioCtx) return;
+    const t0 = audioCtx.currentTime + start;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  }
+  function playCloudChime(){
+    // a bright little three-note rising chime for reaching the target cloud
+    tone(660, 0, 0.18, 'sine', 0.16);
+    tone(880, 0.07, 0.18, 'sine', 0.16);
+    tone(1175, 0.14, 0.28, 'sine', 0.15);
+  }
+  function playBookFanfare(){
+    // a warm, magical little fanfare for the ending
+    tone(523, 0, 0.22, 'triangle', 0.15);
+    tone(659, 0.12, 0.22, 'triangle', 0.15);
+    tone(784, 0.24, 0.22, 'triangle', 0.15);
+    tone(1046, 0.38, 0.55, 'triangle', 0.17);
+  }
+  const CHIME_NOTES = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093]; // airy pentatonic bell notes
+  function playTwinkle(){
+    if(!soundOn || !audioCtx) return;
+    const freq = CHIME_NOTES[Math.floor(Math.random()*CHIME_NOTES.length)];
+    const t0 = audioCtx.currentTime;
+    // two slightly detuned oscillators for a bell-like shimmer
+    [freq, freq*2.01].forEach((f, i)=>{
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t0);
+      const peak = i === 0 ? 0.05 : 0.018;
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(peak, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.7);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + 0.75);
+    });
+  }
 
   let steps = [];
   let stepIndex = 0;
@@ -430,6 +498,7 @@
 
   function advanceStep(cloud){
     spawnParticles(cloud.x, cloud.y, cloud.color);
+    playCloudChime();
     flashTimer = 0.15;
     stepIndex++;
     player.x = W/2; player.y = H/2;
@@ -693,6 +762,7 @@
         book.opened = true;
         spawnParticles(W/2, H/2, 'pink');
         spawnParticles(W/2, H/2, 'blue');
+        playBookFanfare();
         setTimeout(showEnd, 500);
       }
     }
@@ -781,6 +851,7 @@
     }
   }
 
+  let chimeTimer = 0;
   function updatePlayer(dt){
     const speed = 190;
     let vx=0, vy=0;
@@ -799,6 +870,14 @@
         spawnTrailSparkle(vx/mag, vy/mag);
         sparkleTimer = 0.03;
       }
+
+      chimeTimer -= dt;
+      if(chimeTimer <= 0){
+        playTwinkle();
+        chimeTimer = 0.22 + Math.random()*0.1;
+      }
+    } else {
+      chimeTimer = 0;
     }
     player.x = Math.max(32, Math.min(W-32, player.x));
     player.y = Math.max(32, Math.min(H-32, player.y));
@@ -891,12 +970,22 @@
     endScreen.classList.add('hidden');
     hud.classList.remove('hidden');
     compassEl.classList.remove('hidden');
+    muteBtn.classList.remove('hidden');
     if(window.innerWidth <= 820) controlsEl.classList.remove('hidden');
+    ensureAudio();
     resetGame();
     running = true;
     lastTime = performance.now();
     requestAnimationFrame(loop);
   }
+
+  const muteBtn = document.getElementById('muteBtn');
+  muteBtn.addEventListener('click', ()=>{
+    soundOn = !soundOn;
+    muteBtn.classList.toggle('muted', !soundOn);
+    muteBtn.innerHTML = soundOn ? '&#128266;' : '&#128263;';
+    if(soundOn) ensureAudio();
+  });
 
   document.getElementById('startBtn').addEventListener('click', startGame);
   document.getElementById('againBtn').addEventListener('click', startGame);
