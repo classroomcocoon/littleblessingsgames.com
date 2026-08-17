@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Book of Wisdom: Compass Quest</title>
+<style>
+  :root{
+    --sky-top:#4a3f7a;
+    --sky-mid:#8a6fa8;
+    --sky-bottom:#f2b6c6;
+    --gold:#f4c95d;
+    --gold-dark:#d9a63e;
+    --ink:#2e2444;
+    --pink:#f199b8;
+    --pink-dark:#e0678f;
+    --blue:#6fb3e0;
+    --blue-dark:#3f8fc4;
+    --cream:#fff6ea;
+    --panel:#2e2444ee;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--ink);
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    overflow:hidden;
+    -webkit-user-select:none; user-select:none;
+    touch-action:none;
+  }
+  @font-face{
+    font-family:'Baloo 2';
+    src:local('Baloo 2');
+  }
+  #wrap{
+    position:relative;
+    width:100vw; height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--ink);
+  }
+  #stage{
+    position:relative;
+    width:min(100vw, calc(100vh * 800 / 600));
+    height:min(100vh, calc(100vw * 600 / 800));
+    box-shadow:0 0 60px rgba(0,0,0,.5);
+  }
+  canvas{
+    display:block;
+    width:100%; height:100%;
+    background:linear-gradient(var(--sky-top), var(--sky-mid) 55%, var(--sky-bottom));
+  }
+  .overlay{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    color:var(--cream);
+    background:radial-gradient(ellipse at center, rgba(46,36,68,.55), rgba(46,36,68,.92));
+    padding:24px;
+  }
+  .hidden{display:none !important;}
+  h1{
+    font-size:clamp(28px,5vw,48px);
+    margin:0 0 6px;
+    color:var(--gold);
+    text-shadow:0 3px 0 rgba(0,0,0,.35);
+    letter-spacing:.5px;
+  }
+  h1 span{display:block; font-size:1em; color:var(--gold); font-weight:700; margin-top:4px; letter-spacing:.5px; text-shadow:0 2px 0 rgba(0,0,0,.35);}
+  p.lead{
+    max-width:520px; font-size:clamp(14px,2.2vw,17px); line-height:1.55; opacity:.92; margin:10px 0 22px;
+  }
+  .legend{
+    display:flex; gap:22px; margin-bottom:26px; flex-wrap:wrap; justify-content:center;
+  }
+  .legend div{display:flex; align-items:center; gap:8px; font-size:14px;}
+  .dot{width:18px; height:18px; border-radius:50%; display:inline-block; box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);}
+  .dot.pink{background:var(--pink);}
+  .dot.blue{background:var(--blue);}
+  button.play{
+    font-family:inherit;
+    font-size:20px; font-weight:700;
+    color:var(--ink);
+    background:linear-gradient(var(--gold), var(--gold-dark));
+    border:none; border-radius:40px;
+    padding:14px 38px;
+    cursor:pointer;
+    box-shadow:0 6px 0 #a97b1f, 0 10px 18px rgba(0,0,0,.35);
+    transition:transform .08s;
+  }
+  button.play:active{transform:translateY(4px); box-shadow:0 2px 0 #a97b1f, 0 4px 10px rgba(0,0,0,.35);}
+
+  #hud{
+    position:absolute; top:14px; left:16px;
+    display:flex; flex-direction:column; align-items:flex-start; gap:8px;
+    pointer-events:none;
+  }
+  #instruction{
+    background:var(--panel);
+    color:var(--cream);
+    padding:12px 24px;
+    border-radius:18px;
+    font-size:clamp(18px,3.2vw,30px);
+    font-weight:700;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);
+    display:flex; align-items:center; gap:12px;
+    white-space:nowrap;
+  }
+  #instruction .swatch{width:22px; height:22px; border-radius:50%; box-shadow:inset 0 -2px 0 rgba(0,0,0,.25); flex-shrink:0;}
+  #counter{
+    background:var(--panel); color:var(--gold);
+    padding:8px 16px; border-radius:14px; font-weight:700; font-size:16px;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);
+    white-space:nowrap;
+  }
+  #compass{
+    position:absolute; bottom:16px; left:16px;
+    width:84px; height:84px; border-radius:50%;
+    background:var(--panel);
+    border:3px solid var(--gold);
+    outline:1px solid var(--gold-dark);
+    outline-offset:2px;
+    box-shadow:0 4px 12px rgba(0,0,0,.3), inset 0 0 0 2px rgba(46,36,68,.6);
+    display:flex; align-items:center; justify-content:center;
+  }
+  #compass .face{position:relative; width:66px; height:66px;}
+  #compass .rose{position:absolute; inset:0; width:100%; height:100%;}
+  #compass .lbl{position:absolute; color:var(--cream); font-size:20px; font-weight:700; opacity:.9; text-shadow:0 1px 2px rgba(0,0,0,.5); z-index:2;}
+  #compass .n{top:-8px; left:50%; transform:translateX(-50%);}
+  #compass .s{bottom:-8px; left:50%; transform:translateX(-50%);}
+  #compass .e{right:-8px; top:50%; transform:translateY(-50%);}
+  #compass .w{left:-8px; top:50%; transform:translateY(-50%);}
+  #needle{
+    position:absolute; left:50%; top:50%;
+    width:4px; height:24px;
+    background:linear-gradient(var(--gold), var(--gold-dark));
+    border-radius:3px;
+    transform-origin:50% 100%;
+    transform:translate(-50%,-100%) rotate(0deg);
+    transition:transform .12s ease-out;
+    z-index:2;
+  }
+
+  #controls{
+    position:absolute; bottom:14px; right:14px;
+    display:grid; grid-template-columns:46px 46px 46px;
+    grid-template-rows:46px 46px 46px;
+    gap:4px;
+  }
+  #controls button{
+    font-family:inherit; font-size:18px; font-weight:700;
+    background:var(--panel); color:var(--gold);
+    border:2px solid var(--gold-dark); border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; touch-action:manipulation;
+  }
+  #controls button:active{background:var(--gold-dark); color:var(--ink);}
+  #btnU{grid-column:2; grid-row:1;}
+  #btnL{grid-column:1; grid-row:2;}
+  #btnR{grid-column:3; grid-row:2;}
+  #btnD{grid-column:2; grid-row:3;}
+
+  @media (min-width:820px){
+    #controls{display:none;}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="game" width="800" height="600"></canvas>
+
+    <div id="hud" class="hidden">
+      <div id="instruction"><span class="swatch"></span><span id="instrText">Fly NORTH</span></div>
+      <div id="counter">Move 1 / 10</div>
+    </div>
+
+    <div id="compass" class="hidden">
+      <div class="face">
+        <svg class="rose" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="47" fill="none" stroke="#f4c95d" stroke-width="1.5" opacity=".55"/>
+          <circle cx="50" cy="50" r="40" fill="none" stroke="#f4c95d" stroke-width="1" opacity=".4"/>
+          <!-- 8-point star burst -->
+          <g fill="#f4c95d" opacity=".85">
+            <polygon points="50,4 55,42 50,50 45,42"/>
+            <polygon points="50,96 55,58 50,50 45,58"/>
+            <polygon points="4,50 42,45 50,50 42,55"/>
+            <polygon points="96,50 58,45 50,50 58,55"/>
+          </g>
+          <g fill="#f4c95d" opacity=".45">
+            <polygon points="18,18 40,38 50,50 38,40"/>
+            <polygon points="82,18 60,38 50,50 62,40"/>
+            <polygon points="18,82 40,62 50,50 38,60"/>
+            <polygon points="82,82 60,62 50,50 62,60"/>
+          </g>
+          <!-- curling flourishes at the primary points -->
+          <g fill="none" stroke="#f4c95d" stroke-width="1.4" opacity=".7" stroke-linecap="round">
+            <path d="M50,10 C46,14 46,18 50,20 C54,18 54,14 50,10 Z"/>
+            <path d="M50,90 C46,86 46,82 50,80 C54,82 54,86 50,90 Z"/>
+            <path d="M10,50 C14,46 18,46 20,50 C18,54 14,54 10,50 Z"/>
+            <path d="M90,50 C86,46 82,46 80,50 C82,54 86,54 90,50 Z"/>
+          </g>
+          <circle cx="50" cy="50" r="4" fill="#f4c95d"/>
+        </svg>
+        <div class="lbl n">N</div>
+        <div class="lbl s">S</div>
+        <div class="lbl e">E</div>
+        <div class="lbl w">W</div>
+        <div id="needle"></div>
+      </div>
+    </div>
+
+    <div id="controls" class="hidden">
+      <button id="btnU">&#9650;</button>
+      <button id="btnL">&#9664;</button>
+      <button id="btnR">&#9654;</button>
+      <button id="btnD">&#9660;</button>
+    </div>
+
+    <div id="startScreen" class="overlay">
+      <h1>Book of Wisdom<span>COMPASS QUEST</span></h1>
+      <p class="lead">Guide the little angel through the sky! Each cloud color is a target &mdash; fly in the direction shown until you reach the matching cloud, and pass right by the others. Complete ten moves to reach the Book of Wisdom.</p>
+      <div class="legend">
+        <div><span class="dot pink"></span> Pink cloud = pink target</div>
+        <div><span class="dot blue"></span> Blue cloud = blue target</div>
+      </div>
+      <button class="play" id="startBtn">Start Flying</button>
+    </div>
+
+    <div id="endScreen" class="overlay hidden">
+      <h1 style="color:var(--gold)">Goal Reached! <span style="font-size:.5em;">&#10024;</span></h1>
+      <p class="lead" id="endText">The angel found the Book of Wisdom and unlocked its story!</p>
+      <button class="play" id="againBtn">Fly Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const startScreen = document.getElementById('startScreen');
+  const endScreen = document.getElementById('endScreen');
+  const hud = document.getElementById('hud');
+  const compassEl = document.getElementById('compass');
+  const controlsEl = document.getElementById('controls');
+  const instrText = document.getElementById('instrText');
+  const instrSwatch = document.querySelector('#instruction .swatch');
+  const counterEl = document.getElementById('counter');
+  const needle = document.getElementById('needle');
+
+  const TOTAL_MOVES = 10;
+  const DIRS = ['N','S','E','W'];
+  const COLORS = ['pink','blue'];
+  const COLOR_HEX = {
+    pink:  {fill:'#f199b8', dark:'#e0678f', light:'#ffe3ec'},
+    blue:  {fill:'#6fb3e0', dark:'#3f8fc4', light:'#e3f3ff'},
+    white: {fill:'#ffffff', dark:'#d9e2ea', light:'#ffffff'}
+  };
+
+  let steps = [];
+  let stepIndex = 0;
+  let clouds = [];
+  let particles = [];
+  let sparkleTimer = 0;
+  let book = null;
+  let player = {x:W/2, y:H/2, vx:0, vy:0, dir:'S', wing:0};
+  let keys = {};
+  let running = false;
+  let bgClouds = [];
+  let lastTime = 0;
+  let flashTimer = 0;
+
+  function rand(a,b){ return a + Math.random()*(b-a); }
+  function choice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function buildSteps(){
+    const arr = [];
+    let prevDir = null;
+    for(let i=0;i<TOTAL_MOVES;i++){
+      let dir;
+      do { dir = choice(DIRS); } while(dir === prevDir);
+      prevDir = dir;
+      arr.push({dir, color: choice(COLORS)});
+    }
+    return arr;
+  }
+
+  function initBgClouds(){
+    bgClouds = [];
+    for(let layer=0; layer<3; layer++){
+      for(let i=0;i<5;i++){
+        bgClouds.push({
+          x: rand(0,W), y: rand(0,H),
+          r: rand(30,70) - layer*8,
+          speed: 6 + layer*10,
+          alpha: 0.10 + layer*0.05,
+          layer
+        });
+      }
+    }
+  }
+
+  function dirVector(dir){
+    if(dir==='N') return {x:0,y:-1};
+    if(dir==='S') return {x:0,y:1};
+    if(dir==='E') return {x:1,y:0};
+    return {x:-1,y:0};
+  }
+
+  // instruction bar + move counter live top-left; keep clouds from spawning under them
+  const HUD_ZONE = {x0:0, y0:0, x1:560, y1:175};
+  function avoidHud(x,y,r){
+    if(x - r < HUD_ZONE.x1 && y - r < HUD_ZONE.y1){
+      y = HUD_ZONE.y1 + r + rand(15,35);
+    }
+    return {x,y};
+  }
+
+  function spawnCloudsForStep(step){
+    clouds = [];
+    const v = dirVector(step.dir);
+    const perp = {x:-v.y, y:v.x};
+    // spawn 4 distractors + 1 target along the direction, at varying distance & perpendicular offset
+    const n = 5;
+    const targetSlot = Math.floor(rand(2, n)); // not too close
+    for(let i=0;i<n;i++){
+      const dist = 90 + i*70 + rand(-15,15);
+      const offset = rand(-70,70);
+      const cx = player.x + v.x*dist + perp.x*offset;
+      const cy = player.y + v.y*dist + perp.y*offset;
+      const clampedX = Math.max(50, Math.min(W-50, cx));
+      const clampedY = Math.max(50, Math.min(H-50, cy));
+      const safe = avoidHud(clampedX, clampedY, 42);
+      let color;
+      if(i === targetSlot){
+        color = step.color;
+      } else {
+        const pool = ['white','white', step.color==='pink'?'blue':'pink'];
+        color = choice(pool);
+      }
+      clouds.push({
+        x:safe.x, y:safe.y, r: rand(30,42),
+        color, isTarget: color===step.color,
+        bob: rand(0,Math.PI*2), popped:false, pop:0
+      });
+    }
+    // ambient clouds scattered across the whole sky so it never looks empty
+    // off to the sides/behind - never the target color, purely atmosphere
+    const ambientCount = 7;
+    for(let i=0;i<ambientCount;i++){
+      const cx = rand(40, W-40);
+      const cy = rand(40, H-40);
+      const safeAmb = avoidHud(cx, cy, 38);
+      const pool = ['white','white', step.color==='pink'?'blue':'pink'];
+      const color = choice(pool);
+      clouds.push({
+        x:safeAmb.x, y:safeAmb.y, r: rand(22,38),
+        color, isTarget:false,
+        bob: rand(0,Math.PI*2), popped:false, pop:0
+      });
+    }
+    // decoys of the SAME color as the target, but placed in the opposite direction -
+    // teaches that color alone isn't enough, direction has to be right too
+    const nOpp = 3;
+    for(let i=0;i<nOpp;i++){
+      const dist = 90 + i*70 + rand(-15,15);
+      const offset = rand(-70,70);
+      const cx = player.x - v.x*dist + perp.x*offset;
+      const cy = player.y - v.y*dist + perp.y*offset;
+      const clampedX = Math.max(50, Math.min(W-50, cx));
+      const clampedY = Math.max(50, Math.min(H-50, cy));
+      const safeOpp = avoidHud(clampedX, clampedY, 40);
+      clouds.push({
+        x:safeOpp.x, y:safeOpp.y, r: rand(28,40),
+        color: step.color, isTarget:false,
+        bob: rand(0,Math.PI*2), popped:false, pop:0
+      });
+    }
+  }
+
+  function setInstruction(){
+    const step = steps[stepIndex];
+    if(!step) return;
+    const dirWord = {N:'NORTH',S:'SOUTH',E:'EAST',W:'WEST'}[step.dir];
+    instrText.textContent = 'Fly ' + dirWord + ' to the ' + step.color.toUpperCase() + ' cloud';
+    instrSwatch.style.background = COLOR_HEX[step.color].fill;
+    counterEl.textContent = 'Move ' + (stepIndex+1) + ' / ' + TOTAL_MOVES;
+  }
+
+  function spawnParticles(x,y,color){
+    for(let i=0;i<18;i++){
+      const a = rand(0,Math.PI*2);
+      const sp = rand(60,180);
+      particles.push({
+        x,y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+        life:1, color: Math.random()<0.5 ? '#f4c95d' : COLOR_HEX[color]?.fill || '#fff'
+      });
+    }
+  }
+
+  function advanceStep(cloud){
+    spawnParticles(cloud.x, cloud.y, cloud.color);
+    flashTimer = 0.15;
+    stepIndex++;
+    player.x = W/2; player.y = H/2;
+    if(stepIndex >= TOTAL_MOVES){
+      spawnBook();
+    } else {
+      setInstruction();
+      spawnCloudsForStep(steps[stepIndex]);
+    }
+  }
+
+  function spawnBook(){
+    clouds = [];
+    const lastDir = steps[TOTAL_MOVES-1].dir;
+    const v = dirVector(lastDir);
+    book = {
+      x: player.x + v.x*220, y: player.y + v.y*220,
+      w:44, h:34, opened:false, flying:false, t:0,
+      floatBob: 0
+    };
+    book.x = Math.max(60, Math.min(W-60, book.x));
+    book.y = Math.max(60, Math.min(H-60, book.y));
+    const safeBook = avoidHud(book.x, book.y, 44);
+    book.x = safeBook.x; book.y = safeBook.y;
+    instrText.textContent = 'Find the Book of Wisdom!';
+    instrSwatch.style.background = '#f4c95d';
+  }
+
+  function resetGame(){
+    steps = buildSteps();
+    stepIndex = 0;
+    player.x = W/2; player.y = H/2;
+    book = null;
+    particles = [];
+    setInstruction();
+    spawnCloudsForStep(steps[0]);
+  }
+
+  // ---- input ----
+  window.addEventListener('keydown', e=>{
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+      keys[e.key] = true; e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', e=>{
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+      keys[e.key] = false; e.preventDefault();
+    }
+  });
+  function bindHold(btn, key){
+    const on = e=>{ keys[key]=true; e.preventDefault(); };
+    const off = e=>{ keys[key]=false; e.preventDefault(); };
+    btn.addEventListener('mousedown', on);
+    btn.addEventListener('touchstart', on, {passive:false});
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>btn.addEventListener(ev, off));
+  }
+  bindHold(document.getElementById('btnU'),'ArrowUp');
+  bindHold(document.getElementById('btnD'),'ArrowDown');
+  bindHold(document.getElementById('btnL'),'ArrowLeft');
+  bindHold(document.getElementById('btnR'),'ArrowRight');
+
+  // ---- drawing ----
+  function drawBgClouds(dt){
+    bgClouds.forEach(c=>{
+      c.x += c.speed*dt;
+      if(c.x - c.r > W) c.x = -c.r;
+      ctx.save();
+      ctx.globalAlpha = c.alpha;
+      ctx.fillStyle = '#ffffff';
+      puffCloud(c.x, c.y, c.r);
+      ctx.restore();
+    });
+  }
+
+  function puffCloud(x,y,r){
+    ctx.beginPath();
+    ctx.arc(x-r*0.6, y+r*0.15, r*0.55, 0, Math.PI*2);
+    ctx.arc(x, y-r*0.2, r*0.7, 0, Math.PI*2);
+    ctx.arc(x+r*0.65, y+r*0.1, r*0.5, 0, Math.PI*2);
+    ctx.arc(x, y+r*0.35, r*0.65, 0, Math.PI*2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawCloud(c){
+    const bobY = c.y + Math.sin(c.bob)*4;
+    ctx.save();
+    if(c.pop>0){
+      ctx.globalAlpha = Math.max(0, 1-c.pop);
+      ctx.translate(c.x, bobY);
+      ctx.scale(1+c.pop*0.8, 1+c.pop*0.8);
+      ctx.translate(-c.x,-bobY);
+    }
+    const hex = COLOR_HEX[c.color];
+    ctx.fillStyle = hex.dark;
+    puffCloud(c.x, bobY+4, c.r);
+    ctx.fillStyle = hex.fill;
+    puffCloud(c.x, bobY, c.r);
+    ctx.restore();
+  }
+
+  function drawWing(side){
+    // side: -1 = left wing, 1 = right wing.
+    // Built from layered scalloped feather lobes (like a classic cherub wing),
+    // with a smooth leading edge on top and rounded feather rows underneath.
+    const flap = Math.sin(player.wing)*0.35;
+    ctx.save();
+    ctx.translate(side*3, -3);
+    ctx.scale(side, 1);
+    ctx.rotate(-flap*0.5);
+
+    const fill = 'rgba(255,252,246,0.97)';
+    const outline = 'rgba(150,125,95,0.55)';
+
+    function lobe(x,y,r){
+      ctx.beginPath();
+      ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+
+    // back row - longest primary feathers, tip to root, drawn first so later rows sit on top
+    const back = [[-25,-9,6.5],[-21,-1,7],[-16,7,6.7],[-10,12.5,6.2],[-3,14,5.3]];
+    back.forEach(([x,y,r])=>lobe(x,y,r));
+
+    // middle row - shorter covert feathers, slightly higher and smaller
+    const mid = [[-19,-6,5.5],[-14,1,5.8],[-8,7,5.4],[-2,9.5,4.6]];
+    mid.forEach(([x,y,r])=>lobe(x,y,r));
+
+    // front row - small shoulder feathers closest to the body
+    const front = [[-11,-3,4.4],[-6,2,4.6],[-1,5,4]];
+    front.forEach(([x,y,r])=>lobe(x,y,r));
+
+    // clean leading edge stroke along the top of the wing
+    ctx.beginPath();
+    ctx.moveTo(0,-3);
+    ctx.quadraticCurveTo(-10,-16, -25,-9);
+    ctx.strokeStyle = 'rgba(150,125,95,0.65)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawAngel(){
+    const {x,y} = player;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(1.5,1.5);
+    const flap = Math.sin(player.wing)*0.5;
+
+    // halo
+    ctx.strokeStyle = '#f4c95d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0,-24,12,5,0,0,Math.PI*2);
+    ctx.stroke();
+
+    // blonde curls - a full cap of glossy ringlets (drawn before the head so they frame it)
+    const baseGold = '#e8b355';
+    const shadowGold = '#c98f3a';
+    const hiGold = '#ffe9b8';
+    function curl(cx,cy,r){
+      // base coil
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.fillStyle = baseGold; ctx.fill();
+      // shadow crescent, lower-right
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.clip();
+      ctx.beginPath();
+      ctx.arc(cx+r*0.35, cy+r*0.35, r*0.85, 0, Math.PI*2);
+      ctx.fillStyle = shadowGold;
+      ctx.globalAlpha = 0.35;
+      ctx.fill();
+      ctx.restore();
+      // spiral highlight swirl
+      ctx.strokeStyle = hiGold;
+      ctx.lineWidth = Math.max(0.7, r*0.16);
+      ctx.beginPath();
+      ctx.arc(cx-r*0.15, cy-r*0.15, r*0.5, 0.3, Math.PI*1.5);
+      ctx.stroke();
+      // outline
+      ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.strokeStyle = 'rgba(160,110,40,0.35)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    // wings
+    drawWing(-1);
+    drawWing(1);
+
+    // dress body - triangular, flared skirt at the bottom
+    const skirtSway = Math.sin(player.wing*0.7)*3;
+    ctx.fillStyle = '#fff6ea';
+    ctx.beginPath();
+    ctx.moveTo(-6,-4);           // left shoulder
+    ctx.lineTo(6,-4);            // right shoulder
+    ctx.lineTo(22+skirtSway,26); // right hem
+    ctx.quadraticCurveTo(0,32, -22+skirtSway,26); // curved hem sweep
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(217,166,62,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // gold trim at hem - bold double band
+    ctx.strokeStyle = '#f4c95d';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(22+skirtSway,26);
+    ctx.quadraticCurveTo(0,32, -22+skirtSway,26);
+    ctx.stroke();
+    ctx.strokeStyle = '#d9a63e';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(20+skirtSway,23);
+    ctx.quadraticCurveTo(0,28.5, -20+skirtSway,23);
+    ctx.stroke();
+
+    // head (skin base - fully covered by curls below, viewed from behind)
+    ctx.fillStyle = '#ffe0c2';
+    ctx.beginPath();
+    ctx.arc(0,-14,10,0,Math.PI*2);
+    ctx.fill();
+
+    // curls fully covering the head dome: center + inner ring + outer edge ring
+    const curls = [];
+    curls.push([0,-14,6.2]); // center crown
+
+    const innerCount = 6;
+    for(let i=0;i<innerCount;i++){
+      const a = (i/innerCount)*Math.PI*2;
+      curls.push([Math.cos(a)*5.2, -14 + Math.sin(a)*5.6, 5.4]);
+    }
+
+    const outerCount = 11;
+    for(let i=0;i<outerCount;i++){
+      const a = (i/outerCount)*Math.PI*2 - Math.PI/2;
+      curls.push([Math.cos(a)*7.8, -14 + Math.sin(a)*8.4, 5.2]);
+    }
+    curls.push([0,-22.5,5.6]); // extra crown volume
+
+    curls.forEach(([cx,cy,cr])=>curl(cx,cy,cr));
+    ctx.restore();
+  }
+
+  function drawBook(dt){
+    if(!book) return;
+    book.floatBob += dt*1.6;
+    let bx = book.x, by = book.y + Math.sin(book.floatBob)*9;
+
+    if(book.flying){
+      book.t = Math.min(1, book.t + dt*0.9);
+      const ease = 1 - Math.pow(1-book.t, 3);
+      bx = book.x + (W/2 - book.x)*ease;
+      by = book.y + (H/2 - book.y)*ease;
+      if(book.t >= 1 && !book.opened){
+        book.opened = true;
+        spawnParticles(W/2, H/2, 'pink');
+        spawnParticles(W/2, H/2, 'blue');
+        setTimeout(showEnd, 500);
+      }
+    }
+
+    const BOOK_SCALE = 3;
+    ctx.save();
+    ctx.translate(bx,by);
+    const bookEase = book.flying ? (1 - Math.pow(1-book.t,3)) : 0;
+    const scale = BOOK_SCALE * (book.flying ? (1 + bookEase*0.4) : 1);
+    ctx.scale(scale, scale);
+
+    // pulsing glow
+    const pulse = 0.5 + Math.sin(book.floatBob*1.4)*0.15;
+    const grd = ctx.createRadialGradient(0,0,4,0,0,44);
+    grd.addColorStop(0, `rgba(244,201,93,${0.55*pulse+0.2})`);
+    grd.addColorStop(0.6, `rgba(180,140,220,${0.25*pulse})`);
+    grd.addColorStop(1,'rgba(244,201,93,0)');
+    ctx.fillStyle = grd;
+    ctx.beginPath(); ctx.arc(0,0,44,0,Math.PI*2); ctx.fill();
+
+    // open book: purple cover trim behind, white pages on top
+    ctx.fillStyle = '#7a4fa0';
+    ctx.beginPath();
+    ctx.moveTo(0,-17); ctx.lineTo(-30,-13); ctx.lineTo(-30,17); ctx.lineTo(0,17); ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0,-17); ctx.lineTo(30,-13); ctx.lineTo(30,17); ctx.lineTo(0,17); ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#fff6ea';
+    ctx.strokeStyle = '#d9a63e';
+    ctx.lineWidth = 1.4;
+    // left page
+    ctx.beginPath();
+    ctx.moveTo(0,-14); ctx.lineTo(-26,-10); ctx.lineTo(-26,14); ctx.lineTo(0,14); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // right page
+    ctx.beginPath();
+    ctx.moveTo(0,-14); ctx.lineTo(26,-10); ctx.lineTo(26,14); ctx.lineTo(0,14); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // spine crease
+    ctx.strokeStyle = 'rgba(122,79,160,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0,-16); ctx.lineTo(0,16); ctx.stroke();
+
+    // title, written across both pages
+    ctx.fillStyle = '#7a4fa0';
+    ctx.textAlign = 'center';
+    ctx.font = "bold 5px 'Baloo 2', sans-serif";
+    ctx.fillText('BOOK OF', 0, -2);
+    ctx.fillText('WISDOM', 0, 6);
+
+    ctx.restore();
+  }
+
+  function drawParticles(dt){
+    particles.forEach(p=>{
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      p.vx *= 0.92; p.vy *= 0.92;
+      p.life -= dt*(p.small ? 1.5 : 1.1);
+    });
+    particles = particles.filter(p=>p.life>0);
+    particles.forEach(p=>{
+      ctx.save();
+      ctx.globalAlpha = Math.max(0,p.life);
+      ctx.fillStyle = p.color;
+      const r = p.small ? (5*p.life+1.5) : (3.5*p.life+1);
+      ctx.beginPath();
+      ctx.arc(p.x,p.y, r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function updateNeedle(){
+    let deg = null;
+    if(keys.ArrowUp) deg = 0;
+    else if(keys.ArrowRight) deg = 90;
+    else if(keys.ArrowDown) deg = 180;
+    else if(keys.ArrowLeft) deg = 270;
+    if(deg !== null){
+      needle.style.transform = 'translate(-50%,-100%) rotate('+deg+'deg)';
+      needle.style.opacity = '1';
+    } else {
+      needle.style.opacity = '.45';
+    }
+  }
+
+  function updatePlayer(dt){
+    const speed = 190;
+    let vx=0, vy=0;
+    if(keys.ArrowUp) vy -= 1;
+    if(keys.ArrowDown) vy += 1;
+    if(keys.ArrowLeft) vx -= 1;
+    if(keys.ArrowRight) vx += 1;
+    const mag = Math.hypot(vx,vy) || 1;
+    if(vx||vy){
+      player.x += (vx/mag)*speed*dt;
+      player.y += (vy/mag)*speed*dt;
+      player.wing += dt*14;
+
+      sparkleTimer -= dt;
+      if(sparkleTimer <= 0){
+        spawnTrailSparkle(vx/mag, vy/mag);
+        sparkleTimer = 0.03;
+      }
+    }
+    player.x = Math.max(32, Math.min(W-32, player.x));
+    player.y = Math.max(32, Math.min(H-32, player.y));
+  }
+
+  function spawnTrailSparkle(dirx, diry){
+    // emit from the dress hem, offset backward opposite the travel direction
+    const backX = -dirx*18 + rand(-10,10);
+    const backY = -diry*18 + 28 + rand(-6,6);
+    particles.push({
+      x: player.x + backX,
+      y: player.y + backY,
+      vx: -dirx*24 + rand(-10,10),
+      vy: -diry*24 + rand(6,24),
+      life: 1,
+      color: Math.random()<0.55 ? '#f4c95d' : '#fff6ea',
+      small:true
+    });
+  }
+
+  function checkCollisions(){
+    if(book){
+      if(!book.flying){
+        const d = Math.hypot(player.x-book.x, player.y-book.y);
+        if(d < 70){ book.flying = true; }
+      }
+      return;
+    }
+    for(const c of clouds){
+      if(c.popped) continue;
+      const d = Math.hypot(player.x-c.x, player.y-c.y);
+      const angelRadius = 24;
+      if(d < c.r + angelRadius && c.isTarget){
+        c.popped = true;
+        advanceStep(c);
+        break;
+      }
+    }
+  }
+
+  function updateCloudPops(dt){
+    clouds.forEach(c=>{
+      c.bob += dt*1.5;
+      if(c.popped){ c.pop += dt*3; }
+    });
+    clouds = clouds.filter(c=> c.pop < 1.05);
+  }
+
+  function loop(ts){
+    if(!running) return;
+    const dt = Math.min(0.033, (ts-lastTime)/1000 || 0.016);
+    lastTime = ts;
+
+    ctx.clearRect(0,0,W,H);
+    drawBgClouds(dt);
+
+    updatePlayer(dt);
+    checkCollisions();
+    updateCloudPops(dt);
+    updateNeedle();
+
+    clouds.filter(c=>!c.isTarget).forEach(drawCloud);
+    clouds.filter(c=>c.isTarget).forEach(drawCloud);
+    drawAngel();
+    drawBook(dt);
+    drawParticles(dt);
+
+    if(flashTimer>0){
+      flashTimer -= dt;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0,flashTimer)*1.4;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0,0,W,H);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function showEnd(){
+    running = false;
+    hud.classList.add('hidden');
+    compassEl.classList.add('hidden');
+    controlsEl.classList.add('hidden');
+    endScreen.classList.remove('hidden');
+  }
+
+  function startGame(){
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    hud.classList.remove('hidden');
+    compassEl.classList.remove('hidden');
+    if(window.innerWidth <= 820) controlsEl.classList.remove('hidden');
+    resetGame();
+    running = true;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('againBtn').addEventListener('click', startGame);
+
+  initBgClouds();
+  // idle background animation on start screen
+  (function idle(ts){
+    if(running) return;
+    ctx.clearRect(0,0,W,H);
+    drawBgClouds(0.016);
+    requestAnimationFrame(idle);
+  })();
+})();
+</script>
+</body>
+</html>
