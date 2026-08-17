@@ -76,6 +76,23 @@
   .dot{width:18px; height:18px; border-radius:50%; display:inline-block; box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);}
   .dot.pink{background:var(--pink);}
   .dot.blue{background:var(--blue);}
+  .controls-hint{
+    display:flex; flex-direction:column; align-items:center; gap:10px;
+    margin-bottom:28px;
+  }
+  .controls-hint p{margin:0; font-size:14px; opacity:.85; max-width:320px; text-align:center;}
+  .keys{display:flex; flex-direction:column; align-items:center; gap:4px;}
+  .key-row{display:flex; gap:4px;}
+  .key{
+    width:34px; height:34px;
+    background:var(--panel);
+    border:2px solid var(--gold-dark);
+    border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--gold);
+    font-size:15px;
+    box-shadow:0 3px 0 rgba(0,0,0,.3);
+  }
   button.play{
     font-family:inherit;
     font-size:20px; font-weight:700;
@@ -222,6 +239,17 @@
       <div class="legend">
         <div><span class="dot pink"></span> Pink cloud = pink target</div>
         <div><span class="dot blue"></span> Blue cloud = blue target</div>
+      </div>
+      <div class="controls-hint">
+        <div class="keys">
+          <span class="key key-up">&#9650;</span>
+          <div class="key-row">
+            <span class="key">&#9664;</span>
+            <span class="key">&#9660;</span>
+            <span class="key">&#9654;</span>
+          </div>
+        </div>
+        <p>Use your <strong>arrow keys</strong> to fly &mdash; or the on-screen buttons on touch devices</p>
       </div>
       <button class="play" id="startBtn">Start Flying</button>
     </div>
