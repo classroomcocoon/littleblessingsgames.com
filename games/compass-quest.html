@@ -141,26 +141,26 @@
   }
   #compass{
     position:absolute; bottom:16px; left:16px;
-    width:84px; height:84px; border-radius:50%;
+    width:168px; height:168px; border-radius:50%;
     background:var(--panel);
-    border:3px solid var(--gold);
-    outline:1px solid var(--gold-dark);
-    outline-offset:2px;
-    box-shadow:0 4px 12px rgba(0,0,0,.3), inset 0 0 0 2px rgba(46,36,68,.6);
+    border:5px solid var(--gold);
+    outline:2px solid var(--gold-dark);
+    outline-offset:3px;
+    box-shadow:0 6px 18px rgba(0,0,0,.3), inset 0 0 0 3px rgba(46,36,68,.6);
     display:flex; align-items:center; justify-content:center;
   }
-  #compass .face{position:relative; width:66px; height:66px;}
+  #compass .face{position:relative; width:132px; height:132px;}
   #compass .rose{position:absolute; inset:0; width:100%; height:100%;}
-  #compass .lbl{position:absolute; color:var(--cream); font-size:20px; font-weight:700; opacity:.9; text-shadow:0 1px 2px rgba(0,0,0,.5); z-index:2;}
-  #compass .n{top:-8px; left:50%; transform:translateX(-50%);}
-  #compass .s{bottom:-8px; left:50%; transform:translateX(-50%);}
-  #compass .e{right:-8px; top:50%; transform:translateY(-50%);}
-  #compass .w{left:-8px; top:50%; transform:translateY(-50%);}
+  #compass .lbl{position:absolute; color:var(--cream); font-size:32px; font-weight:700; opacity:.9; text-shadow:0 2px 3px rgba(0,0,0,.5); z-index:2;}
+  #compass .n{top:-16px; left:50%; transform:translateX(-50%);}
+  #compass .s{bottom:-16px; left:50%; transform:translateX(-50%);}
+  #compass .e{right:-16px; top:50%; transform:translateY(-50%);}
+  #compass .w{left:-16px; top:50%; transform:translateY(-50%);}
   #needle{
     position:absolute; left:50%; top:50%;
-    width:4px; height:24px;
+    width:8px; height:48px;
     background:linear-gradient(var(--gold), var(--gold-dark));
-    border-radius:3px;
+    border-radius:5px;
     transform-origin:50% 100%;
     transform:translate(-50%,-100%) rotate(0deg);
     transition:transform .12s ease-out;
