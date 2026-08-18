@@ -120,6 +120,17 @@
     box-shadow:0 4px 12px rgba(0,0,0,.3);
     z-index:5;
   }
+  #timer{
+    position:fixed; bottom:2px; left:50%; transform:translateX(-50%);
+    background:var(--panel); border:2px solid var(--gold-dark);
+    color:var(--gold); font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    font-weight:700; font-size:18px; letter-spacing:1px;
+    padding:8px 16px; border-radius:14px;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);
+    z-index:50;
+    min-width:64px; text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
   #muteBtn.muted{color:rgba(255,246,234,0.35);}
   #instruction{
     background:var(--panel);
@@ -188,6 +199,9 @@
 
   @media (min-width:820px){
     #controls{display:none;}
+  }
+  @media (max-width:820px){
+    #timer{ bottom:160px; }
   }
 </style>
 </head>
@@ -273,6 +287,8 @@
     </div>
   </div>
 </div>
+
+<div id="timer" class="hidden">0:00</div>
 
 <script>
 (function(){
@@ -367,6 +383,23 @@
   let bgClouds = [];
   let lastTime = 0;
   let flashTimer = 0;
+  let elapsedTime = 0;
+  let isNewRecord = false;
+  const timerEl = document.getElementById('timer');
+
+  function formatTime(sec){
+    const totalSec = Math.floor(sec);
+    const m = Math.floor(totalSec/60);
+    const s = String(totalSec%60).padStart(2,'0');
+    return m + ':' + s;
+  }
+  function getBestTime(){
+    try{ const v = localStorage.getItem('compassQuestBestTime'); return v ? parseFloat(v) : null; }
+    catch(e){ return null; }
+  }
+  function setBestTime(t){
+    try{ localStorage.setItem('compassQuestBestTime', String(t)); }catch(e){}
+  }
 
   function rand(a,b){ return a + Math.random()*(b-a); }
   function choice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
@@ -763,6 +796,9 @@
         spawnParticles(W/2, H/2, 'pink');
         spawnParticles(W/2, H/2, 'blue');
         playBookFanfare();
+        const best = getBestTime();
+        isNewRecord = (best === null) || (elapsedTime < best);
+        if(isNewRecord) setBestTime(elapsedTime);
         setTimeout(showEnd, 500);
       }
     }
@@ -931,6 +967,9 @@
     const dt = Math.min(0.033, (ts-lastTime)/1000 || 0.016);
     lastTime = ts;
 
+    elapsedTime += dt;
+    timerEl.textContent = formatTime(elapsedTime);
+
     ctx.clearRect(0,0,W,H);
     drawBgClouds(dt);
 
@@ -962,6 +1001,15 @@
     hud.classList.add('hidden');
     compassEl.classList.add('hidden');
     controlsEl.classList.add('hidden');
+    timerEl.classList.add('hidden');
+    const endTextEl = document.getElementById('endText');
+    const timeStr = formatTime(elapsedTime);
+    if(isNewRecord){
+      endTextEl.innerHTML = '&#127942; New Record! Finished in <strong>' + timeStr + '</strong>';
+    } else {
+      const best = getBestTime();
+      endTextEl.innerHTML = 'Finished in <strong>' + timeStr + '</strong>' + (best ? ' &mdash; best: ' + formatTime(best) : '');
+    }
     endScreen.classList.remove('hidden');
   }
 
@@ -971,6 +1019,10 @@
     hud.classList.remove('hidden');
     compassEl.classList.remove('hidden');
     muteBtn.classList.remove('hidden');
+    timerEl.classList.remove('hidden');
+    elapsedTime = 0;
+    isNewRecord = false;
+    timerEl.textContent = formatTime(0);
     if(window.innerWidth <= 820) controlsEl.classList.remove('hidden');
     ensureAudio();
     resetGame();
