@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Letter Detectorist</title>
+<style>
+  :root{
+    --sky-top:#6b5a3f;
+    --sky-mid:#8f7a52;
+    --sky-bottom:#c9b382;
+    --dirt-dark:#5a4530;
+    --dirt-mid:#7a6142;
+    --grass:#8a9457;
+    --gold:#f4c95d;
+    --gold-dark:#c98f3a;
+    --ink:#2e2418;
+    --cream:#fff6ea;
+    --panel:#2e2418ee;
+    --cloth:#7a3f36;
+    --cloth-dark:#5e2f28;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:var(--ink);
+    font-family:'Baloo 2','Trebuchet MS',sans-serif;
+    overflow:hidden;
+    -webkit-user-select:none; user-select:none;
+    touch-action:none;
+  }
+  @font-face{ font-family:'Baloo 2'; src:local('Baloo 2'); }
+  #wrap{
+    position:relative; width:100vw; height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--ink);
+  }
+  #stage{
+    position:relative;
+    width:min(100vw, calc(100vh * 800 / 600));
+    height:min(100vh, calc(100vw * 600 / 800));
+    box-shadow:0 0 60px rgba(0,0,0,.5);
+  }
+  canvas{
+    display:block; width:100%; height:100%;
+    background:linear-gradient(var(--dirt-mid), var(--dirt-dark));
+  }
+  .hidden{display:none !important;}
+  :focus-visible{outline:3px solid var(--gold-dark); outline-offset:2px;}
+
+  .overlay{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; color:var(--cream);
+    background:radial-gradient(ellipse at center, rgba(46,36,24,.32), rgba(46,36,24,.72));
+    padding:24px;
+  }
+  #detectoristFigure{ position:absolute; left:0; bottom:6px; width:230px; pointer-events:none; z-index:1; opacity:.96;}
+  .scatter-icon{ position:absolute; pointer-events:none; z-index:0; opacity:.55;}
+  h1{ font-size:clamp(26px,4.6vw,42px); margin:0 0 8px; color:var(--gold); text-shadow:0 3px 0 rgba(0,0,0,.35);}
+  .coin-letter{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:1.05em; height:1.05em; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #e8c777, #b0813a 55%, #6b4a22 100%);
+    border:0.06em solid #3f2c15;
+    color:#3a2a12; text-shadow:none;
+    font-size:0.92em;
+    margin:0 0.02em;
+    box-shadow:inset 0 0 0 0.14em rgba(63,44,21,0.35), 0 0.05em 0.1em rgba(0,0,0,0.4);
+  }
+  p.lead{ max-width:540px; font-size:17px; line-height:1.55; opacity:.92; margin:8px 0 18px;}
+  .rules{ display:flex; flex-direction:column; gap:11px; text-align:left; max-width:480px; margin:0 0 22px; font-size:17px;}
+  .rules div{display:flex; gap:10px; align-items:flex-start;}
+  .rules .num{
+    flex-shrink:0; width:26px; height:26px; border-radius:50%;
+    background:var(--gold); color:var(--ink); font-weight:800; font-size:14px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .rules b{color:var(--gold);}
+  button.play{
+    font-family:inherit; font-weight:700; font-size:19px;
+    color:var(--ink); background:linear-gradient(var(--gold), var(--gold-dark));
+    border:none; border-radius:40px; padding:13px 34px; cursor:pointer;
+    box-shadow:0 5px 0 #a97b1f, 0 8px 16px rgba(0,0,0,.3);
+  }
+  button.play:active{ transform:translateY(3px); box-shadow:0 2px 0 #a97b1f;}
+
+  #hud{ position:absolute; top:14px; left:16px; display:flex; flex-direction:column; align-items:flex-start; gap:8px; pointer-events:none; z-index:4;}
+  #wordProgress{
+    background:var(--panel); color:var(--gold); padding:8px 16px; border-radius:14px;
+    font-weight:700; font-size:14px; box-shadow:0 4px 12px rgba(0,0,0,.3);
+  }
+  #instr{
+    position:absolute; bottom:16px; left:50%; transform:translateX(-50%);
+    background:var(--panel); color:var(--cream); padding:11px 20px; border-radius:16px;
+    font-size:19px; font-weight:700; box-shadow:0 4px 12px rgba(0,0,0,.3);
+    max-width:400px; text-align:center; pointer-events:none; z-index:4;
+  }
+
+  #meter{
+    position:absolute; top:14px; right:16px; width:120px;
+    background:var(--panel); border:2px solid var(--gold-dark); border-radius:14px;
+    padding:10px 12px 8px; z-index:4; box-shadow:0 4px 12px rgba(0,0,0,.3);
+  }
+  #meterLabel{ color:var(--gold); font-size:11px; font-weight:700; letter-spacing:.5px; text-align:center; margin-bottom:8px;}
+  #meterBars{
+    display:flex; align-items:flex-end; justify-content:center; gap:4px;
+    height:42px;
+  }
+  #meterBars .bar{
+    width:8px; border-radius:4px;
+    background:#3a3225; opacity:.3;
+    transition:opacity .08s;
+  }
+
+  #bucketStack{
+    position:absolute; bottom:16px; left:16px; z-index:4;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  #bucket{
+    display:flex; align-items:center; gap:8px;
+    background:var(--panel); border-radius:16px; padding:8px 14px;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);
+  }
+  #bucket svg{width:26px; height:26px;}
+  #bucketCount{ color:var(--cream); font-weight:700; font-size:14px;}
+
+  #muteBtn{
+    position:absolute; top:126px; right:16px; z-index:5;
+    width:40px; height:40px; border-radius:50%;
+    background:var(--panel); border:2px solid var(--gold-dark);
+    color:var(--gold); font-size:17px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.3);
+  }
+  #muteBtn.muted{ color:rgba(255,246,234,.35); }
+
+  #controls{
+    position:absolute; bottom:14px; right:14px;
+    display:grid; grid-template-columns:46px 46px 46px; grid-template-rows:46px 46px 46px; gap:4px;
+    z-index:4;
+  }
+  #controls button{
+    font-family:inherit; font-size:18px; font-weight:700;
+    background:var(--panel); color:var(--gold); border:2px solid var(--gold-dark); border-radius:10px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:manipulation;
+  }
+  #controls button:active{ background:var(--gold-dark); color:var(--ink);}
+  #cU{grid-column:2; grid-row:1;} #cL{grid-column:1; grid-row:2;} #cR{grid-column:3; grid-row:2;} #cD{grid-column:2; grid-row:3;}
+  #digBtn{
+    position:absolute; bottom:100px; left:50%; transform:translateX(-50%);
+    z-index:4; font-family:inherit; font-weight:800; font-size:14px;
+    background:linear-gradient(var(--gold), var(--gold-dark)); color:var(--ink);
+    border:none; border-radius:30px; padding:10px 22px; cursor:pointer;
+    box-shadow:0 4px 0 #a97b1f, 0 6px 12px rgba(0,0,0,.3);
+  }
+  @media (min-width:820px){ #controls{display:none;} }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="game" width="800" height="600"></canvas>
+
+    <div id="hud" class="hidden">
+      <div id="wordProgress">Word 1 / 28</div>
+    </div>
+    <div id="instr" class="hidden">Swing to search &mdash; find the signal!</div>
+
+    <div id="meter" class="hidden">
+      <div id="meterLabel">SIGNAL</div>
+      <div id="meterBars">
+        <div class="bar" style="height:8px;"></div>
+        <div class="bar" style="height:13px;"></div>
+        <div class="bar" style="height:18px;"></div>
+        <div class="bar" style="height:23px;"></div>
+        <div class="bar" style="height:28px;"></div>
+        <div class="bar" style="height:33px;"></div>
+        <div class="bar" style="height:38px;"></div>
+      </div>
+    </div>
+
+    <div id="bucketStack" class="hidden">
+      <div id="bucket">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h14l-1.5 11a2 2 0 01-2 1.7H8.5a2 2 0 01-2-1.7L5 8z" stroke="#f4c95d" stroke-width="1.6"/><path d="M3 8h18M9 8V6a1 1 0 011-1h4a1 1 0 011 1v2" stroke="#f4c95d" stroke-width="1.6"/></svg>
+        <span id="bucketCount">0</span>
+      </div>
+    </div>
+
+    <button id="digBtn" class="hidden">Dig! (Space)</button>
+    <button id="muteBtn" class="hidden" aria-label="Toggle sound">&#128266;</button>
+
+    <div id="controls" class="hidden">
+      <button id="cU">&#9650;</button>
+      <button id="cL">&#9664;</button>
+      <button id="cR">&#9654;</button>
+      <button id="cD">&#9660;</button>
+    </div>
+
+    <div id="startScreen" class="overlay">
+      <svg id="detectoristFigure" viewBox="0 0 220 190" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="72" cy="140" rx="62" ry="16" fill="rgba(0,0,0,0.22)"/>
+
+        <path d="M-14 12 L 72 126" stroke="#1c1c1c" stroke-width="9" stroke-linecap="round"/>
+
+        <ellipse cx="72" cy="126" rx="58" ry="27" fill="#20201e" transform="rotate(-8 72 126)"/>
+        <ellipse cx="72" cy="126" rx="58" ry="27" fill="none" stroke="#4a4a46" stroke-width="3" transform="rotate(-8 72 126)"/>
+        <ellipse cx="72" cy="126" rx="36" ry="16" fill="none" stroke="#3a3a36" stroke-width="2" transform="rotate(-8 72 126)"/>
+        <line x1="20" y1="118" x2="124" y2="134" stroke="#3a3a36" stroke-width="2" opacity="0.7"/>
+        <line x1="30" y1="145" x2="114" y2="107" stroke="#3a3a36" stroke-width="2" opacity="0.7"/>
+
+        <path d="M30 76 L 72 126" stroke="#1c1c1c" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="72" cy="126" r="11" fill="#2e2e2a"/>
+
+        
+        <path d="M148 118 L 178 148" stroke="#901414" stroke-width="13" stroke-linecap="round"/>
+        <path d="M178 118 L 148 148" stroke="#901414" stroke-width="13" stroke-linecap="round"/>
+        <path d="M148 118 L 178 148" stroke="#d62727" stroke-width="9" stroke-linecap="round"/>
+        <path d="M178 118 L 148 148" stroke="#d62727" stroke-width="9" stroke-linecap="round"/>
+      </svg>
+
+      <svg class="scatter-icon" style="top:8%; left:6%; width:58px; transform:rotate(-18deg);" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" fill="#b0813a" stroke="#3f2c15" stroke-width="1.5"/>
+        <text x="12" y="17.5" font-family="Baloo 2, sans-serif" font-weight="800" font-size="20" fill="#3a2a12" text-anchor="middle">T</text>
+      </svg>
+      <svg class="scatter-icon" style="top:14%; right:9%; width:54px; transform:rotate(14deg);" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" fill="#b0813a" stroke="#3f2c15" stroke-width="1.5"/>
+        <text x="12" y="17.5" font-family="Baloo 2, sans-serif" font-weight="800" font-size="20" fill="#3a2a12" text-anchor="middle">S</text>
+      </svg>
+      <svg class="scatter-icon" style="top:60%; right:6%; width:56px; transform:rotate(-10deg);" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" fill="#b0813a" stroke="#3f2c15" stroke-width="1.5"/>
+        <text x="12" y="17.5" font-family="Baloo 2, sans-serif" font-weight="800" font-size="20" fill="#3a2a12" text-anchor="middle">N</text>
+      </svg>
+      <svg class="scatter-icon" style="top:10%; left:32%; width:26px; transform:rotate(20deg);" viewBox="0 0 24 24" fill="none">
+        <rect x="4" y="2" width="16" height="20" fill="#9aa4ab" stroke="#6d757a" stroke-width="1.2"/>
+      </svg>
+      <svg class="scatter-icon" style="top:66%; left:8%; width:26px; transform:rotate(-25deg);" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="8" r="6" fill="#8a7d6a"/>
+        <rect x="9" y="8" width="6" height="14" fill="#8a7d6a"/>
+      </svg>
+      <svg class="scatter-icon" style="top:8%; right:30%; width:28px; transform:rotate(-14deg);" viewBox="0 0 24 24" fill="none">
+        <rect x="3" y="7" width="18" height="12" fill="none" stroke="#8a7d5a" stroke-width="3"/>
+        <line x1="12" y1="7" x2="12" y2="19" stroke="#8a7d5a" stroke-width="3"/>
+      </svg>
+      <svg class="scatter-icon" style="top:62%; right:26%; width:24px; transform:rotate(30deg);" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9" fill="#7d7364"/>
+        <circle cx="9" cy="9" r="1.3" fill="#3a3428"/><circle cx="15" cy="9" r="1.3" fill="#3a3428"/>
+        <circle cx="9" cy="15" r="1.3" fill="#3a3428"/><circle cx="15" cy="15" r="1.3" fill="#3a3428"/>
+      </svg>
+
+      <div style="position:relative; z-index:2; display:flex; flex-direction:column; align-items:center;">
+        <h1><span class="coin-letter">T</span>he <span class="coin-letter">L</span>etter <span class="coin-letter">D</span>etectorist</h1>
+        <p class="lead">Sweep your metal detector across the field, listen for the signal, and dig up letters to spell real sight words!</p>
+        <div class="rules">
+          <div><span class="num">1</span><span><b>Move:</b> Arrow keys sweep the detector</span></div>
+          <div><span class="num">2</span><span><b>Signal:</b> Gets louder and higher-pitched near a target</span></div>
+          <div><span class="num">3</span><span><b>Dig:</b> Press Space when the signal reads high</span></div>
+          <div><span class="num">4</span><span><b>Junk:</b> Old cans and buttons go in your bucket</span></div>
+          <div><span class="num">5</span><span><b>Letters:</b> Fly straight to their correct spot in the word at the top</span></div>
+        </div>
+        <button class="play" id="startBtn">Start Digging</button>
+      </div>
+    </div>
+
+    <div id="endScreen" class="overlay hidden">
+      <h1>All Words Found! <span style="font-size:.6em;">&#9733;</span></h1>
+      <p class="lead" id="endText">You dug up every sight word in the field!</p>
+      <button class="play" id="againBtn">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const startScreen = document.getElementById('startScreen');
+  const endScreen = document.getElementById('endScreen');
+  const hud = document.getElementById('hud');
+  const meterEl = document.getElementById('meter');
+  const meterBarsEl = document.querySelectorAll('#meterBars .bar');
+  const wordProgressEl = document.getElementById('wordProgress');
+  const instrEl = document.getElementById('instr');
+  const bucketStackEl = document.getElementById('bucketStack');
+  const bucketCountEl = document.getElementById('bucketCount');
+  const digBtn = document.getElementById('digBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const controlsEl = document.getElementById('controls');
+
+  const WORDS_G1 = ['any','ask','fly','had','has','her','him','his','how','just','let','may','old','open','over','put','some','stop','take','them','then','walk','were','when','give','from','know','live','once'];
+  const WORDS_G2 = ['been','best','both','buy','call','cold','does','fast','five','gave','goes','its','made','many','off','pull','read','sing','sit','tell','upon','use','very','wash','why','wish','work','your'];
+  const WORDS_G3 = ['cut','fall','far','full','got','grow','hold','hot','hurt','keep','kind','long','much','only','own','pick','show','six','ten','try','warm','done','draw'];
+  const WORDS = [...WORDS_G1, ...WORDS_G2, ...WORDS_G3];
+  const ROUND_LENGTH = 5;
+  let wordOrder = [];
+  let wordIndex = 0;
+  let currentWord = '';
+
+  const JUNK_TYPES = ['can','bolt','buckle','button'];
+
+  let state = 'idle';
+  let detector = {x:W/2, y:H/2};
+  let keys = {};
+  let fieldTargets = [];
+  let wordSlots = [];
+  let bucketCount = 0;
+  let running = false;
+  let lastTime = 0;
+  let dugSpots = [];
+  let highSignalSpot = null;
+  let currentStrength = 0;
+  let foundWords = [];
+  let wordFly = null;
+
+  let digTimer = 0;
+  let digTarget = null;
+  let digParticles = [];
+
+  let flyItem = null;
+
+  let audioCtx = null;
+  let soundOn = true;
+  function ensureAudio(){
+    if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ audioCtx=null; } }
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  }
+  function tone(freq, start, dur, type, peak){
+    if(!soundOn || !audioCtx) return;
+    const t0 = audioCtx.currentTime + start;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type||'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(peak||0.15, t0+0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0+dur+0.05);
+  }
+  function playBeep(strength){
+    const freq = 300 + strength*9;
+    tone(freq, 0, 0.09, 'sine', 0.08 + strength*0.001);
+  }
+  function playDirt(){
+    if(!soundOn || !audioCtx) return;
+    const bufferSize = audioCtx.sampleRate * 0.18;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for(let i=0;i<bufferSize;i++){ data[i] = (Math.random()*2-1) * (1-i/bufferSize); }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    const filt = audioCtx.createBiquadFilter();
+    filt.type = 'bandpass'; filt.frequency.value = 900;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.18);
+    src.connect(filt); filt.connect(gain); gain.connect(audioCtx.destination);
+    src.start();
+  }
+  function playClink(){
+    tone(1400, 0, 0.1, 'triangle', 0.1);
+    tone(900, 0.05, 0.12, 'triangle', 0.08);
+  }
+  function playChime(){
+    tone(880, 0, 0.15, 'sine', 0.14);
+    tone(1175, 0.08, 0.2, 'sine', 0.13);
+    tone(1568, 0.16, 0.3, 'sine', 0.12);
+  }
+  function playFanfare(){
+    tone(523,0,0.2,'triangle',0.14); tone(659,0.12,0.2,'triangle',0.14);
+    tone(784,0.24,0.2,'triangle',0.14); tone(1046,0.38,0.5,'triangle',0.16);
+  }
+
+  function rand(a,b){ return a + Math.random()*(b-a); }
+  function choice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+    return a;
+  }
+
+  const HUD_ZONE = {x1:520, y1:110};
+  function avoidHud(x,y,r){
+    if(x-r < HUD_ZONE.x1 && y-r < HUD_ZONE.y1){ y = HUD_ZONE.y1 + r + rand(10,30); }
+    return {x,y};
+  }
+
+  function setupField(){
+    fieldTargets = [];
+    const letters = currentWord.split('');
+    letters.forEach((letter, i)=>{
+      let x = rand(60, W-60), y = rand(140, H-60);
+      const safe = avoidHud(x,y,24);
+      fieldTargets.push({type:'letter', letter, wordPos:i, x:safe.x, y:safe.y, found:false, id:'L'+i});
+    });
+    const junkCount = 1 + Math.floor(rand(0,2));
+    for(let i=0;i<junkCount;i++){
+      let x = rand(60, W-60), y = rand(140, H-60);
+      const safe = avoidHud(x,y,24);
+      fieldTargets.push({type:'junk', junkType:choice(JUNK_TYPES), x:safe.x, y:safe.y, found:false, id:'J'+i});
+    }
+    wordSlots = currentWord.split('').map(()=>null);
+  }
+
+  function updateWordProgress(){
+    wordProgressEl.textContent = 'Word ' + (wordIndex+1) + ' / ' + wordOrder.length;
+  }
+  function updateInstr(txt){ instrEl.textContent = txt; }
+
+  const SLOT_SIZE = 100, SLOT_GAP = 14;
+  function slotPos(i){
+    const total = wordSlots.length;
+    const totalW = total*SLOT_SIZE + (total-1)*SLOT_GAP;
+    const startX = W/2 - totalW/2 + SLOT_SIZE/2;
+    return {x: startX + i*(SLOT_SIZE+SLOT_GAP), y: 55};
+  }
+  function foundWordSlotPos(idx){
+    return {x: 100, y: H - 110 - idx*34};
+  }
+  function nearestTarget(){
+    let best = null, bestD = Infinity;
+    fieldTargets.forEach(t=>{
+      if(t.found) return;
+      const d = Math.hypot(detector.x-t.x, detector.y-t.y);
+      if(d < bestD){ bestD = d; best = t; }
+    });
+    return {target:best, dist:bestD};
+  }
+
+  let beepTimer = 0;
+  function updateSearching(dt){
+    const speed = 170;
+    let vx=0, vy=0;
+    if(keys.ArrowUp) vy -= 1;
+    if(keys.ArrowDown) vy += 1;
+    if(keys.ArrowLeft) vx -= 1;
+    if(keys.ArrowRight) vx += 1;
+    const mag = Math.hypot(vx,vy) || 1;
+    if(vx||vy){
+      detector.x += (vx/mag)*speed*dt;
+      detector.y += (vy/mag)*speed*dt;
+    }
+    detector.x = Math.max(30, Math.min(W-30, detector.x));
+    detector.y = Math.max(SKY_HEIGHT+24, Math.min(H-30, detector.y));
+
+    const {target, dist} = nearestTarget();
+    const maxRange = 240;
+    let strength = Math.max(0, Math.min(99, Math.round(99 - (dist/maxRange)*99)));
+    updateMeterBars(strength);
+    currentStrength = strength;
+
+    beepTimer -= dt;
+    const interval = 0.5 - (strength/99)*0.42;
+    if(beepTimer <= 0 && strength > 8){
+      playBeep(strength);
+      beepTimer = Math.max(0.06, interval);
+    }
+
+    if(strength >= 82){
+      digBtn.classList.remove('hidden');
+      highSignalSpot = target ? {x:target.x, y:target.y} : null;
+    } else {
+      digBtn.classList.add('hidden');
+      highSignalSpot = null;
+    }
+  }
+
+  const BAR_COLORS = ['#7fbf5a','#8fc95f','#a3cf4f','#e0d059','#e8b84a','#e0913f','#d97a3e','#d85a4a','#c8443c'];
+  function updateMeterBars(strength){
+    const total = meterBarsEl.length;
+    const lit = Math.round((strength/99) * total);
+    meterBarsEl.forEach((bar, i)=>{
+      const color = BAR_COLORS[Math.min(BAR_COLORS.length-1, Math.round(i/(total-1)*(BAR_COLORS.length-1)))];
+      if(i < lit){
+        bar.style.background = color;
+        bar.style.opacity = '1';
+      } else {
+        bar.style.background = '#3a3225';
+        bar.style.opacity = '.3';
+      }
+    });
+  }
+
+  function startDig(){
+    const {target, dist} = nearestTarget();
+    if(!target || dist > 60) return;
+    state = 'digging';
+    digTarget = target;
+    digTimer = 1.1;
+    digParticles = [];
+    digBtn.classList.add('hidden');
+    highSignalSpot = null;
+    updateInstr('Digging...');
+  }
+
+  const HOLD_SCALE = 4.8;
+  const HOLD_TIME_LETTER = 1;
+  const HOLD_TIME_JUNK = 2;
+
+  function updateDigging(dt){
+    digTimer -= dt;
+    if(Math.random() < 0.4){
+      digParticles.push({
+        x: digTarget.x + rand(-8,8), y: digTarget.y + rand(-4,4),
+        vx: rand(-40,40), vy: rand(-90,-30), life:1
+      });
+      if(Math.random()<0.5) playDirt();
+    }
+    digParticles.forEach(p=>{
+      p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 220*dt; p.life -= dt*1.3;
+    });
+    digParticles = digParticles.filter(p=>p.life>0);
+
+    if(digTimer <= 0){
+      digTarget.found = true;
+      dugSpots.push({x:digTarget.x, y:digTarget.y});
+      if(digTarget.type === 'junk'){
+        flyItem = {
+          kind:'junk', junkType:digTarget.junkType,
+          x:digTarget.x, y:digTarget.y,
+          cx:W/2, cy:H/2, tx:40, ty:H-30,
+          phase:'toCenter', t:0, holdTimer:HOLD_TIME_JUNK
+        };
+        playClink();
+      } else {
+        const dest = slotPos(digTarget.wordPos);
+        flyItem = {
+          kind:'letter', letter:digTarget.letter, wordPos:digTarget.wordPos,
+          x:digTarget.x, y:digTarget.y,
+          cx:W/2, cy:H/2, tx:dest.x, ty:dest.y,
+          phase:'toCenter', t:0, holdTimer:HOLD_TIME_LETTER
+        };
+        playChime();
+      }
+      state = 'flying';
+      updateInstr(digTarget.type==='junk' ? 'Just junk — into the bucket!' : 'A letter! Great find.');
+    }
+  }
+
+  function updateFlying(dt){
+    if(flyItem.phase === 'toCenter'){
+      flyItem.t = Math.min(1, flyItem.t + dt*2.2);
+      if(flyItem.t >= 1){ flyItem.phase = 'hold'; }
+    } else if(flyItem.phase === 'hold'){
+      flyItem.holdTimer -= dt;
+      if(flyItem.holdTimer <= 0){ flyItem.phase = 'toDest'; flyItem.t = 0; }
+    } else if(flyItem.phase === 'toDest'){
+      flyItem.t = Math.min(1, flyItem.t + dt*1.8);
+      if(flyItem.t >= 1){
+        if(flyItem.kind === 'junk'){
+          bucketCount++;
+          bucketCountEl.textContent = bucketCount;
+        } else {
+          wordSlots[flyItem.wordPos] = flyItem.letter;
+        }
+        flyItem = null;
+        digTarget = null;
+
+        if(wordSlots.length && wordSlots.every(s=>s!==null)){
+          playFanfare();
+          updateInstr('You spelled it!');
+          const startPos = slotPos(0);
+          const listPos = foundWordSlotPos(foundWords.length);
+          wordFly = {text: currentWord, x:W/2, y:startPos.y, tx:listPos.x, ty:listPos.y, t:0};
+          state = 'wordComplete';
+        } else {
+          state = 'searching';
+          updateInstr('Swing to search — find the signal!');
+        }
+      }
+    }
+  }
+
+  function updateWordFly(dt){
+    wordFly.t = Math.min(1, wordFly.t + dt*1.3);
+    if(wordFly.t >= 1){
+      foundWords.push(wordFly.text);
+      wordFly = null;
+      nextWord();
+    }
+  }
+
+  function nextWord(){
+    wordIndex++;
+    if(wordIndex >= wordOrder.length){
+      showEnd();
+      return;
+    }
+    currentWord = wordOrder[wordIndex];
+    setupField();
+    updateWordProgress();
+    state = 'searching';
+    updateInstr('Swing to search — find the signal!');
+  }
+
+  function showEnd(){
+    running = false;
+    hud.classList.add('hidden');
+    instrEl.classList.add('hidden');
+    meterEl.classList.add('hidden');
+    bucketStackEl.classList.add('hidden');
+    digBtn.classList.add('hidden');
+    muteBtn.classList.add('hidden');
+    controlsEl.classList.add('hidden');
+    endScreen.classList.remove('hidden');
+  }
+
+  // ---- drawing ----
+  const SKY_HEIGHT = 90;
+  const treeShapes = [];
+  for(let i=0;i<26;i++){
+    treeShapes.push({
+      tx: (i/26)*W + rand(-10,10),
+      th: 16 + Math.sin(i*1.7)*8 + rand(0,6)
+    });
+  }
+  function drawField(){
+    const skyGrd = ctx.createLinearGradient(0,0,0,SKY_HEIGHT);
+    skyGrd.addColorStop(0, '#bfe4f5'); skyGrd.addColorStop(1,'#e8f6e0');
+    ctx.fillStyle = skyGrd; ctx.fillRect(0,0,W,SKY_HEIGHT);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    [[90,30,26],[140,38,20],[430,24,30],[480,34,20],[650,32,24]].forEach(([cx,cy,r])=>{
+      ctx.beginPath();
+      ctx.ellipse(cx-r*0.5,cy+4,r*0.5,r*0.32,0,0,Math.PI*2);
+      ctx.ellipse(cx,cy,r*0.6,r*0.38,0,0,Math.PI*2);
+      ctx.ellipse(cx+r*0.5,cy+4,r*0.5,r*0.32,0,0,Math.PI*2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = '#3f6b34';
+    treeShapes.forEach(({tx,th})=>{
+      ctx.beginPath();
+      ctx.ellipse(tx, SKY_HEIGHT-th*0.35, 26, th, 0, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    const grd = ctx.createLinearGradient(0,SKY_HEIGHT,0,H);
+    grd.addColorStop(0, '#8fc25a'); grd.addColorStop(0.5,'#6fa93f'); grd.addColorStop(1,'#4d7a28');
+    ctx.fillStyle = grd; ctx.fillRect(0,SKY_HEIGHT,W,H-SKY_HEIGHT);
+
+    dugSpots.forEach(spot=>{
+      const dgrd = ctx.createRadialGradient(spot.x,spot.y,4,spot.x,spot.y,34);
+      dgrd.addColorStop(0, '#6b4f34');
+      dgrd.addColorStop(1, '#5a4530');
+      ctx.fillStyle = dgrd;
+      ctx.beginPath(); ctx.ellipse(spot.x,spot.y,34,26,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,45,28,0.4)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.ellipse(spot.x,spot.y,34,26,0,0,Math.PI*2); ctx.stroke();
+    });
+
+    const bladeColors = ['rgba(210,235,150,0.55)','rgba(140,190,90,0.5)','rgba(70,120,45,0.45)'];
+    for(let i=0;i<260;i++){
+      const gx = (i*47) % W;
+      const gy = SKY_HEIGHT + ((i*83) % (H-SKY_HEIGHT));
+      const onDug = dugSpots.some(s=> Math.hypot(s.x-gx,s.y-gy) < 34);
+      if(onDug) continue;
+      ctx.strokeStyle = bladeColors[i%3];
+      ctx.lineWidth = 1.3;
+      const lean = ((i*13)%7 - 3);
+      ctx.beginPath();
+      ctx.moveTo(gx, gy);
+      ctx.lineTo(gx + lean, gy - (6+((i*29)%9)));
+      ctx.stroke();
+    }
+  }
+
+  function drawDetector(){
+    const {x,y} = detector;
+    ctx.save();
+    ctx.translate(x,y);
+
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(2,8,27,9,0,0,Math.PI*2); ctx.fill();
+
+    ctx.fillStyle = '#20201e';
+    ctx.beginPath(); ctx.ellipse(0,0,27,13,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#4a4a46'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(0,0,27,13,0,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = '#3a3a36'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(0,0,17,7,0,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = '#3a3a36'; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.7;
+    ctx.beginPath(); ctx.moveTo(-24,-2); ctx.lineTo(24,3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-18,7); ctx.lineTo(18,-7); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = '#8a6a3e'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0,-6); ctx.lineTo(-4,-70); ctx.stroke();
+    ctx.fillStyle = '#2e2e2a';
+    ctx.beginPath(); ctx.arc(0,-4,5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#3a3428';
+    ctx.fillRect(-24,-100,42,32);
+    ctx.strokeStyle = '#f4c95d'; ctx.lineWidth=2; ctx.strokeRect(-24,-100,42,32);
+
+    const barCount = 6;
+    const barMaxH = [4,6,8,10,12,14];
+    const barGap = 1.6, barW = 3.6;
+    const barsW = barCount*barW + (barCount-1)*barGap;
+    const barStartX = -barsW/2;
+    const barBaseY = -70;
+    const lit = Math.round((currentStrength/99) * barCount);
+    for(let i=0;i<barCount;i++){
+      const bx = barStartX + i*(barW+barGap);
+      const bh = barMaxH[i];
+      const color = BAR_COLORS[Math.min(BAR_COLORS.length-1, Math.round(i/(barCount-1)*(BAR_COLORS.length-1)))];
+      ctx.fillStyle = i < lit ? color : 'rgba(255,255,255,0.16)';
+      ctx.fillRect(bx, barBaseY-bh, barW, bh);
+    }
+
+    ctx.restore();
+  }
+
+  function drawDigParticles(){
+    digParticles.forEach(p=>{
+      ctx.save();
+      ctx.globalAlpha = Math.max(0,p.life);
+      ctx.fillStyle = '#5a4530';
+      ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawShovel(){
+    if(state !== 'digging') return;
+    const t = 1 - Math.max(0, Math.min(1, digTimer/1.1));
+    const bob = Math.sin(t*Math.PI*8)*10;
+    ctx.save();
+    ctx.translate(digTarget.x + 30, digTarget.y - 20 + bob);
+    ctx.rotate(-0.5);
+    ctx.strokeStyle = '#8a6a3e'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0,50); ctx.stroke();
+    ctx.fillStyle = '#c7ccd1';
+    ctx.beginPath(); ctx.moveTo(-10,45); ctx.lineTo(10,45); ctx.lineTo(6,68); ctx.lineTo(-6,68); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawJunkIcon(type, x, y, scale){
+    ctx.save();
+    ctx.translate(x,y); ctx.scale(scale,scale);
+    if(type==='can'){
+      const r = 8, halfH = 12;
+
+      // barrel-shaped body (slight bulge) with a metallic light/dark/light
+      // gradient across it so it reads as curved, not flat
+      const bodyGrd = ctx.createLinearGradient(-r,0,r,0);
+      bodyGrd.addColorStop(0,'#5c6469');
+      bodyGrd.addColorStop(0.20,'#8a939a');
+      bodyGrd.addColorStop(0.42,'#e6ebed');
+      bodyGrd.addColorStop(0.50,'#f6f9fa');
+      bodyGrd.addColorStop(0.58,'#cfd6da');
+      bodyGrd.addColorStop(0.80,'#8a939a');
+      bodyGrd.addColorStop(1,'#5c6469');
+
+      ctx.beginPath();
+      ctx.moveTo(-r, -halfH);
+      ctx.bezierCurveTo(-r-1.6, -halfH*0.25, -r-1.6, halfH*0.25, -r, halfH);
+      ctx.lineTo(r, halfH);
+      ctx.bezierCurveTo(r+1.6, halfH*0.25, r+1.6, -halfH*0.25, r, -halfH);
+      ctx.closePath();
+      ctx.fillStyle = bodyGrd;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(76,84,89,0.6)'; ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // faint vertical seam near the shaded edge, following the curve
+      ctx.strokeStyle = 'rgba(76,84,89,0.45)'; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-r*0.5, -halfH+1);
+      ctx.quadraticCurveTo(-r*0.5-0.8, 0, -r*0.5, halfH-1);
+      ctx.stroke();
+
+      // dented crush line so it still reads as tossed-away junk
+      ctx.strokeStyle = 'rgba(76,84,89,0.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(2,-3); ctx.lineTo(5.5,1); ctx.lineTo(2,5); ctx.stroke();
+
+      // base rim (thin dark ellipse peeking out under the body)
+      ctx.fillStyle = '#6d757a';
+      ctx.beginPath(); ctx.ellipse(0, halfH, r, 3, 0, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#4d5459'; ctx.lineWidth = 1; ctx.stroke();
+
+      // open top rim, drawn as a ring so the can reads hollow/cylindrical
+      ctx.fillStyle = '#c3cbd0';
+      ctx.beginPath(); ctx.ellipse(0, -halfH, r, 3, 0, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#5c6469'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#7d868c';
+      ctx.beginPath(); ctx.ellipse(0, -halfH, r*0.6, 1.7, 0, 0, Math.PI*2); ctx.fill();
+
+      // top-rim highlight arc for shine
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(0, -halfH, r*0.78, 2.3, 0, Math.PI, Math.PI*2); ctx.stroke();
+    } else if(type==='bolt'){
+      ctx.fillStyle = '#8a7d6a';
+      ctx.beginPath(); ctx.arc(0,0,8,0,Math.PI*2); ctx.fill();
+      ctx.fillRect(-3,0,6,16);
+    } else if(type==='buckle'){
+      ctx.strokeStyle = '#8a7d5a'; ctx.lineWidth=4;
+      ctx.strokeRect(-12,-9,24,18);
+      ctx.beginPath(); ctx.moveTo(0,-9); ctx.lineTo(0,9); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#7d7364';
+      ctx.beginPath(); ctx.arc(0,0,9,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#3a3428';
+      [[-3,-3],[3,-3],[-3,3],[3,3]].forEach(([hx,hy])=>{ ctx.beginPath(); ctx.arc(hx,hy,1.3,0,Math.PI*2); ctx.fill(); });
+    }
+    ctx.restore();
+  }
+
+  function drawCoinAt(radius, letter){
+    const grd = ctx.createRadialGradient(-radius*0.3,-radius*0.35,radius*0.15,0,0,radius);
+    grd.addColorStop(0,'#e8c777');
+    grd.addColorStop(0.55,'#b0813a');
+    grd.addColorStop(1,'#6b4a22');
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI*2);
+    ctx.fillStyle = grd;
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, radius*0.09);
+    ctx.strokeStyle = '#3f2c15';
+    ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI*2);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(63,44,21,0.35)';
+    ctx.lineWidth = radius*0.28;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = '#3a2a12';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontPx = Math.round(radius * 1.7);
+    ctx.font = 'bold ' + fontPx + 'px "Baloo 2", Arial, sans-serif';
+    ctx.fillText(letter.toUpperCase(), 0, radius*0.08);
+    ctx.restore();
+  }
+
+  function drawFlyItem(){
+    if(!flyItem) return;
+    let x, y, scale;
+    const finalScale = flyItem.kind==='junk' ? 1 : (SLOT_SIZE/28);
+    if(flyItem.phase === 'toCenter'){
+      const ease = 1 - Math.pow(1-flyItem.t,3);
+      x = flyItem.x + (flyItem.cx-flyItem.x)*ease;
+      y = flyItem.y + (flyItem.cy-flyItem.y)*ease;
+      scale = 1 + ease*(HOLD_SCALE-1);
+    } else if(flyItem.phase === 'hold'){
+      x = flyItem.cx; y = flyItem.cy; scale = HOLD_SCALE;
+    } else {
+      const ease = 1 - Math.pow(1-flyItem.t,3);
+      x = flyItem.cx + (flyItem.tx-flyItem.cx)*ease;
+      y = flyItem.cy + (flyItem.ty-flyItem.cy)*ease;
+      scale = HOLD_SCALE - ease*(HOLD_SCALE-finalScale);
+    }
+    if(flyItem.phase === 'hold'){
+      const pulse = 0.5 + Math.sin(performance.now()/300)*0.15;
+      const grd = ctx.createRadialGradient(x,y,4,x,y,110);
+      grd.addColorStop(0, `rgba(244,201,93,${0.4*pulse+0.15})`);
+      grd.addColorStop(1, 'rgba(244,201,93,0)');
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(x,y,110,0,Math.PI*2); ctx.fill();
+    }
+    if(flyItem.kind==='junk'){
+      drawJunkIcon(flyItem.junkType, x, y, scale);
+    } else {
+      ctx.save();
+      ctx.translate(x,y);
+      drawCoinAt(SLOT_SIZE/2, flyItem.letter);
+      ctx.restore();
+    }
+  }
+
+  function drawWordSlots(){
+    if(!wordSlots.length) return;
+    for(let i=0;i<wordSlots.length;i++){
+      const p = slotPos(i);
+      const val = wordSlots[i];
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if(val){
+        drawCoinAt(SLOT_SIZE/2, val);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0,0,SLOT_SIZE/2,0,Math.PI*2);
+        ctx.strokeStyle = 'rgba(255,246,234,0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7,7]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawWordFly(){
+    if(!wordFly) return;
+    const ease = 1 - Math.pow(1-wordFly.t,3);
+    const x = wordFly.x + (wordFly.tx-wordFly.x)*ease;
+    const y = wordFly.y + (wordFly.ty-wordFly.y)*ease;
+    const fontSize = 40 - ease*24;
+    ctx.save();
+    ctx.fillStyle = '#f4c95d';
+    ctx.strokeStyle = '#a97b1f'; ctx.lineWidth = 1;
+    ctx.font = `bold ${fontSize}px "Baloo 2", sans-serif`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.strokeText(wordFly.text.toUpperCase(), x-30, y);
+    ctx.fillText(wordFly.text.toUpperCase(), x-30, y);
+    ctx.restore();
+  }
+
+  function drawFoundWordsList(){
+    foundWords.forEach((w,i)=>{
+      const p = foundWordSlotPos(i);
+      ctx.save();
+      ctx.fillStyle = 'rgba(46,36,24,0.55)';
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(p.x-58,p.y-13,116,26,8); else ctx.rect(p.x-58,p.y-13,116,26);
+      ctx.fill();
+      ctx.fillStyle = '#f4c95d';
+      ctx.font = 'bold 16px "Baloo 2", sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(w.toUpperCase(), p.x-46, p.y+1);
+      ctx.restore();
+    });
+  }
+
+  function drawHighSignalX(){
+    if(!highSignalSpot || state !== 'searching') return;
+    const {x,y} = highSignalSpot;
+    const pulse = 0.7 + Math.sin(performance.now()/180)*0.3;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    ctx.strokeStyle = '#901414'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x-16,y-16); ctx.lineTo(x+16,y+16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+16,y-16); ctx.lineTo(x-16,y+16); ctx.stroke();
+    ctx.strokeStyle = '#d62727'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(x-16,y-16); ctx.lineTo(x+16,y+16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x+16,y-16); ctx.lineTo(x-16,y+16); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSearchScene(){
+    drawField();
+    drawHighSignalX();
+    drawDigParticles();
+    drawShovel();
+    if(state !== 'digging' && state !== 'flying') drawDetector();
+    drawFoundWordsList();
+    drawWordSlots();
+    drawFlyItem();
+    drawWordFly();
+  }
+
+  // ---- input ----
+  window.addEventListener('keydown', e=>{
+    if(!running) return;
+    if(state === 'searching'){
+      if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){ keys[e.key]=true; e.preventDefault(); }
+      if(e.key === ' '){ startDig(); e.preventDefault(); }
+    }
+  });
+  window.addEventListener('keyup', e=>{
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){ keys[e.key]=false; }
+  });
+  function bindHold(btn,key){
+    const on = ev=>{ keys[key]=true; ev.preventDefault(); };
+    const off = ev=>{ keys[key]=false; ev.preventDefault(); };
+    btn.addEventListener('mousedown',on); btn.addEventListener('touchstart',on,{passive:false});
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>btn.addEventListener(ev,off));
+  }
+  bindHold(document.getElementById('cU'),'ArrowUp');
+  bindHold(document.getElementById('cD'),'ArrowDown');
+  bindHold(document.getElementById('cL'),'ArrowLeft');
+  bindHold(document.getElementById('cR'),'ArrowRight');
+  digBtn.addEventListener('click', startDig);
+
+  muteBtn.addEventListener('click', ()=>{
+    soundOn = !soundOn;
+    muteBtn.classList.toggle('muted', !soundOn);
+    muteBtn.innerHTML = soundOn ? '&#128266;' : '&#128263;';
+    if(soundOn) ensureAudio();
+  });
+
+  function loop(ts){
+    if(!running) return;
+    const dt = Math.min(0.033, (ts-lastTime)/1000 || 0.016);
+    lastTime = ts;
+
+    ctx.clearRect(0,0,W,H);
+
+    if(state === 'searching') updateSearching(dt);
+    if(state === 'digging') updateDigging(dt);
+    if(state === 'flying') updateFlying(dt);
+    if(state === 'wordComplete') updateWordFly(dt);
+    drawSearchScene();
+
+    requestAnimationFrame(loop);
+  }
+
+  function startGame(){
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    hud.classList.remove('hidden');
+    instrEl.classList.remove('hidden');
+    meterEl.classList.remove('hidden');
+    bucketStackEl.classList.remove('hidden');
+    muteBtn.classList.remove('hidden');
+    if(window.innerWidth <= 820) controlsEl.classList.remove('hidden');
+    ensureAudio();
+
+    wordOrder = shuffle(WORDS).slice(0, ROUND_LENGTH);
+    wordIndex = 0;
+    currentWord = wordOrder[0];
+    bucketCount = 0;
+    bucketCountEl.textContent = '0';
+    dugSpots = [];
+    foundWords = [];
+    wordFly = null;
+    highSignalSpot = null;
+    updateWordProgress();
+    setupField();
+    detector.x = W/2; detector.y = H/2;
+    state = 'searching';
+    updateInstr('Swing to search — find the signal!');
+
+    running = true;
+    lastTime = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('againBtn').addEventListener('click', startGame);
+
+  (function idle(){
+    if(running) return;
+    ctx.clearRect(0,0,W,H);
+    drawField();
+    requestAnimationFrame(idle);
+  })();
+})();
+</script>
+</body>
+</html>
