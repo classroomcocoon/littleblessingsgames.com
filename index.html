@@ -44,7 +44,6 @@
     *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
   }
   :focus-visible{outline:3px solid var(--gold-deep); outline-offset:2px;}
-
   /* ---------- NAV ---------- */
   header.site-nav{
     position:sticky; top:0; z-index:40;
@@ -71,7 +70,6 @@
     padding:9px 18px; border-radius:30px; text-decoration:none;
     box-shadow:0 3px 0 #a97b1f;
   }
-
   /* ---------- HERO ---------- */
   .hero{
     position:relative;
@@ -119,7 +117,6 @@
     background:transparent; color:var(--cream);
     border:2px solid rgba(255,248,236,0.5);
   }
-
   /* ---------- TRUST STRIP ---------- */
   .trust{
     background:var(--cream);
@@ -137,7 +134,6 @@
   }
   .trust-item h3{font-size:16px; margin-bottom:3px;}
   .trust-item p{margin:0; font-size:14px; color:var(--ink-soft); line-height:1.5;}
-
   /* ---------- SECTION HEADS ---------- */
   .section{padding:80px 0;}
   .section-head{max-width:640px; margin:0 auto 48px; text-align:center;}
@@ -146,7 +142,6 @@
   }
   .section-head h2{font-size:clamp(28px,4vw,40px); margin-top:8px;}
   .section-head p{color:var(--ink-soft); margin-top:12px; font-size:16px; line-height:1.6;}
-
   /* ---------- FEATURED GAME ---------- */
   .featured{
     background:var(--cream);
@@ -175,7 +170,6 @@
     background:var(--parchment-dim); color:var(--ink);
     font-size:13px; font-weight:700; padding:6px 14px; border-radius:20px;
   }
-
   /* ---------- GAME GRID ---------- */
   .games-grid{
     display:grid; grid-template-columns:repeat(3,1fr); gap:26px;
@@ -205,7 +199,6 @@
     font-size:11.5px; font-weight:800; letter-spacing:.5px; text-transform:uppercase;
     color:var(--gold-deep);
   }
-
   /* ---------- MISSION ---------- */
   .mission{
     background:linear-gradient(180deg, var(--sky-glow) 0%, var(--parchment) 100%);
@@ -219,7 +212,6 @@
   .mission-text .tag{color:var(--gold-deep); font-weight:800; font-size:13px; letter-spacing:1.5px; text-transform:uppercase;}
   .mission-text h2{font-size:clamp(26px,3.6vw,36px); margin:10px 0 18px;}
   .mission-text p{color:var(--ink-soft); font-size:16px; line-height:1.7; margin:0 0 14px;}
-
   /* ---------- FOOTER ---------- */
   footer{
     background:var(--sky-deep);
@@ -246,7 +238,6 @@
     display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
     font-size:13px; color:rgba(255,248,236,.55);
   }
-
   /* ---------- RESPONSIVE ---------- */
   @media (max-width:860px){
     nav.links{display:none;}
@@ -263,7 +254,6 @@
 </style>
 </head>
 <body>
-
 <header class="site-nav">
   <div class="nav-inner">
     <a class="brand" href="#top">
@@ -279,7 +269,6 @@ Little Blessings Games
     <a class="nav-cta" href="games/compass-quest.html">Play Now</a>
   </div>
 </header>
-
 <section class="hero" id="top">
   <svg class="hero-rose" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#f4c95d" stroke-width="1.2"/><circle cx="50" cy="50" r="40" fill="none" stroke="#f4c95d" stroke-width="0.8"/><g fill="#f4c95d"><polygon points="50,4 55,42 50,50 45,42"/><polygon points="50,96 55,58 50,50 45,58"/><polygon points="4,50 42,45 50,50 42,55"/><polygon points="96,50 58,45 50,50 58,55"/></g></svg>
   <div class="hero-clouds" id="heroClouds"></div>
@@ -293,7 +282,6 @@ Little Blessings Games
     </div>
   </div>
 </section>
-
 <section class="trust">
   <div class="trust-inner">
     <div class="trust-item">
@@ -316,14 +304,12 @@ Little Blessings Games
     </div>
   </div>
 </section>
-
 <section class="section" id="games">
   <div class="wrap">
     <div class="section-head">
       <div class="tag">Play Today</div>
       <h2>Our Featured Game</h2>
     </div>
-
     <div class="featured">
       <div class="featured-art">
         <span class="badge">FLAGSHIP GAME</span>
@@ -342,7 +328,6 @@ Little Blessings Games
     </div>
   </div>
 </section>
-
 <section class="section" style="padding-top:0;">
   <div class="wrap">
     <div class="section-head">
@@ -350,7 +335,6 @@ Little Blessings Games
       <h2>More Games, Growing Every Season</h2>
       <p>Each game here is built to teach one real skill well &mdash; not to keep little hands scrolling.</p>
     </div>
-
     <div class="games-grid">
       <a class="game-card" href="games/compass-quest.html">
         <div class="game-thumb">
@@ -360,13 +344,20 @@ Little Blessings Games
           <p>Learn true North, South, East and West by flying through the clouds.</p>
         </div>
       </a>
-
            <a class="game-card" href="games/word-dig.html">
         <div class="game-thumb">
       <img src="word-dig-thumb.jpg" alt="The Letter Detectorist gameplay screenshot" style="width:100%;height:100%;object-fit:contain;">        </div>
         <div class="game-card-body">
           <h3>The Letter Detectorist</h3>
           <p>Sweep a metal detector across the field and dig up letters to spell real sight words.</p>
+        </div>
+      </a>
+      <a class="game-card" href="games/tulip-counting.html">
+        <div class="game-thumb">
+      <img src="tulip-counting-thumb.jpg" alt="Tulip Counting Garden gameplay screenshot" style="width:100%;height:100%;object-fit:contain;">        </div>
+        <div class="game-card-body">
+          <h3>Tulip Counting Garden</h3>
+          <p>Plant numbered tulips in their matching vases to practice counting from one to ten.</p>
         </div>
       </a>
       <div class="game-card" style="opacity:.75; cursor:default;">
@@ -379,7 +370,6 @@ Little Blessings Games
           <span class="soon-tag">Coming Soon</span>
         </div>
       </div>
-
       <div class="game-card" style="opacity:.75; cursor:default;">
         <div class="game-thumb soon">
           <svg viewBox="0 0 24 24" fill="none"><path d="M4 19h16M6 19V9l6-5 6 5v10" stroke="#c98f3a" stroke-width="1.4"/></svg>
@@ -393,7 +383,6 @@ Little Blessings Games
     </div>
   </div>
 </section>
-
 <section class="mission" id="mission">
   <div class="mission-inner">
     <div class="mission-art">
@@ -413,7 +402,6 @@ Little Blessings Games
     </div>
   </div>
 </section>
-
 <footer>
   <div class="footer-inner">
     <div class="footer-brand">
@@ -439,7 +427,6 @@ Little Blessings Games
     <span>&copy; 2026 Little Blessings Games. Made with care for homeschool families.</span>
   </div>
 </footer>
-
 <script>
   // ambient drifting clouds in the hero, restrained and slow
   (function(){
@@ -462,6 +449,5 @@ Little Blessings Games
     document.head.appendChild(style);
   })();
 </script>
-
 </body>
 </html>
